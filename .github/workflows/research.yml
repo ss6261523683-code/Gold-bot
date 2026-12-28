@@ -1,0 +1,32 @@
+name: gold-research
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Kitne din ka data"
+        default: "180"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run research
+        run: python research.py
+        env:
+          TD_API_KEY: ${{ secrets.TD_API_KEY }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          DAYS: ${{ github.event.inputs.days }}
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "gold-bot"
+          git config user.email "gold-bot@users.noreply.github.com"
+          git add research_results.txt trades.csv || true
+          git diff --cached --quiet || (git commit -m "research results" && git push)
