@@ -1,0 +1,30 @@
+name: Nifty 50 Open=Low Scanner
+
+on:
+  schedule:
+    # 09:22 AM IST = 03:52 UTC (Mon-Fri)
+    - cron: "52 3 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas requests yfinance
+      - env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: python nifty50_top1_scanner.py
+      - name: Save paper ledger
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add nifty50_paper_ledger.csv || true
+          git commit -m "Update Nifty 50 paper ledger" || exit 0
+          git push
